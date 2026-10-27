@@ -1,0 +1,36 @@
+# =============================================================================
+# Dockerfile.naive (The "Before": Bloated Single-Stage Container)
+# =============================================================================
+# WHY THIS HAPPENS IN REAL MLOps TEAMS:
+#   1. Developers install C/C++ compilers (build-essential, gcc) to build native
+#      wheels, but forget they remain trapped inside the final shipping container.
+#   2. Pip cache and apt lists are not cleaned up.
+#   3. Unpruned dev/training dependencies (Jupyter, Matplotlib, Pytest) are included.
+#   4. Result: A 1.2+ GB image that takes minutes to pull in CI/CD and Kubernetes.
+# =============================================================================
+
+FROM python:3.10
+
+WORKDIR /app
+
+# 1. Install heavy build compilers and utilities (trapped in final image!)
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    gcc \
+    g++ \
+    git \
+    curl \
+    python3-dev
+
+# 2. Copy bloated requirements and install WITH pip cache retained
+COPY requirements-bloated.txt .
+RUN pip install -r requirements-bloated.txt
+
+# 3. Copy application code and model
+COPY . .
+
+# 4. Expose serving port
+EXPOSE 8000
+
+# 5. Start serving API (runs as root - security anti-pattern)
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]

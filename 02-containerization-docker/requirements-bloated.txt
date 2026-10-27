@@ -1,0 +1,35 @@
+# =============================================================================
+# requirements-bloated.txt
+# PURPOSE: Simulates an unpruned, real-world Machine Learning environment.
+#          Frequently occurs when engineers run `pip freeze > requirements.txt`
+#          from their local Jupyter/training environment, accidentally bundling
+#          heavy training, visualization, and developer tools into production.
+# =============================================================================
+
+# Core Inference Dependencies
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+scikit-learn>=1.3.0
+joblib>=1.3.0
+pydantic>=2.0.0
+numpy>=1.24.0
+httpx>=0.24.0
+
+# ❌ Unpruned Training & Data Manipulation (Not needed for simple inference)
+pandas>=2.0.0
+scipy>=1.10.0
+
+# ❌ Unpruned Visualization Tools (Heavy GUI/plotting engines)
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# ❌ Unpruned Interactive Notebooks & REPLs (Massive node/web dependencies)
+jupyterlab>=4.0.0
+notebook>=7.0.0
+ipython>=8.14.0
+
+# ❌ Unpruned Developer / Testing / Linting Tools
+pytest>=7.4.0
+pytest-cov>=4.1.0
+black>=23.7.0
+flake8>=6.1.0

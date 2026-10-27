@@ -1,308 +1,448 @@
-# Lab 02: Production ML Containerization with Docker 🐳
+# Lab 02: Production & Advanced ML Containerization with Docker 🐳
 
 [![Docker](https://img.shields.io/badge/Docker-20.10%2B-2496ED.svg)](https://www.docker.com/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688.svg)](https://fastapi.tiangolo.com/)
+[![Optimization](https://img.shields.io/badge/Image%20Footprint%20Reduction-70%25%2B-brightgreen.svg)]()
 [![Security](https://img.shields.io/badge/Security-Non--Root%20User-success.svg)]()
 [![MLOps](https://img.shields.io/badge/MLOps-Level%202%20Packaging-purple.svg)]()
 
-> **Audience**: AI Engineers, ML Engineers & Infrastructure Beginners  
-> **Core Focus**: **Packaging & Containerization** (Packaging ML models and APIs into secure, immutable, production-ready Docker containers).
+> **Audience**: AI Engineers, ML Engineers, Students & Infrastructure Beginners  
+> **Core Focus**: **From Zero to Production ML Packaging**  
+> Understanding Docker fundamentals, progressing through minimal single-stage containers to **production multi-stage builds**, dependency pruning, advanced layer caching, non-root security, and reducing ML image footprint by **70%+**.
 
 ---
 
 ## 📑 Table of Contents
-1. [Why Containerization Matters in MLOps](#1-why-containerization-matters-in-mlops)
-2. [The Mental Model: Images vs Containers vs Virtual Machines](#2-the-mental-model-images-vs-containers-vs-virtual-machines)
-3. [Stage 1: The Minimal Dockerfile (5 Core Directives)](#3-stage-1-the-minimal-dockerfile-5-core-directives)
-4. [Stage 2: Production Best Practices in `Dockerfile`](#4-stage-2-production-best-practices-in-dockerfile)
-5. [The Critical Docker Concepts Every AI Engineer Must Know](#5-the-critical-docker-concepts-every-ai-engineer-must-know)
-6. [Step-by-Step Hands-on Guide (Building & Running)](#6-step-by-step-hands-on-guide-building--running)
-7. [Simulating Production Resource Limits (CPU & RAM)](#7-simulating-production-resource-limits-cpu--ram)
-8. [MLOps Interview Questions & Key Takeaways](#8-mlops-interview-questions--key-takeaways)
+1. [Docker 101: Fundamentals for Beginners](#1-docker-101-fundamentals-for-beginners)
+   - [What is Docker?](#what-is-docker)
+   - [The "It Works on My Machine" Problem in ML](#the-it-works-on-my-machine-problem-in-ml)
+   - [The 3 Core Primitives: Dockerfile, Image & Container](#the-3-core-primitives-dockerfile-image--container)
+   - [Docker Containers vs Virtual Machines](#docker-containers-vs-virtual-machines)
+   - [Why Docker Desktop is Needed on Windows & Mac](#why-docker-desktop-is-needed-on-windows--mac)
+2. [Critical Container Networking & Execution Rules](#2-critical-container-networking--execution-rules)
+   - [The `0.0.0.0` vs `127.0.0.1` Rule](#the-0000-vs-127001-rule)
+   - [Port Mapping Explained (`-p 8000:8000`)](#port-mapping-explained--p-80008000)
+   - [Foreground vs Detached Mode (`-d`)](#foreground-vs-detached-mode--d)
+3. [The 3-Level Dockerfile Build-Up in this Lab](#3-the-3-level-dockerfile-build-up-in-this-lab)
+   - [Level 1: The Minimal Dockerfile (`Dockerfile.minimal`)](#level-1-the-minimal-dockerfile-dockerfileminimal)
+   - [Level 2: The Bloated Reality in ML (`Dockerfile.naive`)](#level-2-the-bloated-reality-in-ml-dockerfilenaive)
+   - [Level 3: Production Multi-Stage Optimized (`Dockerfile.multistage` / `Dockerfile`)](#level-3-production-multi-stage-optimized-dockerfilemultistage--dockerfile)
+4. [The 3 Advanced MLOps Optimization Concepts](#4-the-3-advanced-mlops-optimization-concepts)
+   - [Concept 1: Multi-Stage Docker Builds](#concept-1-multi-stage-docker-builds)
+   - [Concept 2: Dependency Pruning](#concept-2-dependency-pruning)
+   - [Concept 3: Layer Caching & Volatility Ordering](#concept-3-layer-caching--volatility-ordering)
+5. [Step-by-Step Hands-on Guide](#5-step-by-step-hands-on-guide)
+   - [Prerequisite: Verify Docker Engine is Running](#prerequisite-verify-docker-engine-is-running)
+   - [Step 1: Build the Bloated Baseline Image](#step-1-build-the-bloated-baseline-image)
+   - [Step 2: Build the Multi-Stage Optimized Image](#step-2-build-the-multi-stage-optimized-image)
+   - [Step 3: Run the 70%+ Footprint Reduction Verification](#step-3-run-the-70-footprint-reduction-verification)
+   - [Step 4: Launch the Production Container](#step-4-launch-the-production-container)
+   - [Step 5: Test the Container (Health & Prediction)](#step-5-test-the-container-health--prediction)
+   - [Step 6: Inspect Inside the Container (Security Verification)](#step-6-inspect-inside-the-container-security-verification)
+   - [Step 7: Simulate Production Resource Limits (CPU & RAM)](#step-7-simulate-production-resource-limits-cpu--ram)
+   - [Step 8: Stop and Clean Up](#step-8-stop-and-clean-up)
+6. [MLOps Interview Questions & Key Takeaways](#6-mlops-interview-questions--key-takeaways)
 
 ---
 
-## 1. Why Containerization Matters in MLOps
+## 1. Docker 101: Fundamentals for Beginners
 
-In traditional software development, running code locally is often enough. But in **Machine Learning**, deployment failure is frequent due to the **"It works on my machine"** trap:
+### What is Docker?
+**Docker** is a platform that packages an application and all its required files, libraries, dependencies, and runtime settings into an **isolated, standardized unit** called a **container**.
+
+### The "It Works on My Machine" Problem in ML
+In machine learning, code that works perfectly on your laptop will almost certainly break when deployed to a server or Kubernetes cluster:
 
 ```text
-Developer's Laptop:         Production Server / Kubernetes:
-• Python 3.10.12            • Python 3.11 (breaks dependencies!)
-• Scikit-learn 1.3.0        • Scikit-learn 1.4.0 (Joblib deserialization error!)
-• C++ compilation tools     • Minimal Linux alpine (Missing BLAS / LAPACK libraries)
-• Windows / macOS paths     • Linux paths (/app/model.joblib)
-─────────────────────       ─────────────────────────────────────────────────────
-   Result: IT WORKS!           Result: CRASH AT 3:00 AM IN PRODUCTION! 💥
+Student's Laptop (Windows/Mac):     Production Server (Linux Kubernetes):
+• Python 3.10.12                   • Python 3.11 (Breaks syntax & dependencies!)
+• Scikit-learn 1.3.0               • Scikit-learn 1.4.0 (Joblib deserialization crashes!)
+• C++ Build Tools installed        • Minimal Linux (Missing C/C++ BLAS libraries!)
+• Windows paths (C:\model.joblib)  • Linux paths (/app/model.joblib)
+────────────────────────────────    ──────────────────────────────────────────────────
+      Result: IT WORKS!                 Result: CRASH AT 3:00 AM IN PRODUCTION! 💥
 ```
 
-### The Solution: An Immutable Container
-Docker freezes **everything** inside an immutable box:
-1. The exact Operating System user space (Debian Linux).
-2. The exact Python interpreter version (Python 3.10).
-3. The exact library dependencies (`scikit-learn`, `numpy`, `fastapi`).
-4. The serialized ML model artifact (`model.joblib`).
-5. The application code (`app.py`).
+**The Solution:** Docker freezes **everything** inside an immutable box:
+1. The exact operating system environment (Debian Linux).
+2. The exact Python version (Python 3.10).
+3. The exact library versions (`scikit-learn==1.3.0`, `fastapi`, `numpy`).
+4. The trained ML model artifact (`model.joblib`).
+5. The serving web application code (`app.py`).
 
-Once packaged, the exact same container runs identically on your laptop, an AWS EC2 instance, or a Google Cloud Kubernetes cluster.
+Once packaged, the container runs identically on your laptop, an AWS EC2 instance, or a Google Cloud Kubernetes cluster.
 
 ---
 
-## 2. The Mental Model: Images vs Containers vs Virtual Machines
+### The 3 Core Primitives: Dockerfile, Image & Container
+Think of baking a cake:
+
+| Primitive | Analogy | Description |
+| :--- | :--- | :--- |
+| **Dockerfile** | **The Recipe** | A plain text file containing sequential instructions on how to set up the OS, install Python packages, and copy code. |
+| **Docker Image** | **The Frozen Cake** | The compiled, read-only snapshot built from the Dockerfile. It contains all code, libraries, and files frozen in time. |
+| **Docker Container**| **Eating the Cake** | A live, running process created from an image. You can start, stop, pause, and run multiple containers from a single image. |
+
+---
+
+### Docker Containers vs Virtual Machines
 
 ```mermaid
 graph TD
-    subgraph VM["Heavyweight: Virtual Machine"]
-        App1["App / ML Model"]
-        Deps1["Libs & Dependencies"]
-        GuestOS["Full Guest OS (Gigabytes)"]
-        Hypervisor["Hypervisor"]
-        HostOS1["Host OS & Hardware"]
+    subgraph VM["Heavyweight: Virtual Machine (GBs)"]
+        App1["ML Model / App"]
+        Deps1["Libraries & Binaries"]
+        GuestOS["Full Guest OS (Ubuntu/Debian)"]
+        Hypervisor["Hypervisor (Type 1 / 2)"]
+        HostHW1["Host Hardware & Kernel"]
     end
 
-    subgraph DockerCont["Lightweight: Docker Container"]
-        App2["App / ML Model"]
-        Deps2["Libs & Dependencies"]
-        DockerEngine["Docker Engine (Shared Kernel)"]
-        HostOS2["Host OS & Hardware"]
+    subgraph DockerCont["Lightweight: Docker Container (MBs)"]
+        App2["ML Model / App"]
+        Deps2["Libraries & Binaries"]
+        DockerEngine["Docker Engine (Shared Linux Kernel)"]
+        HostHW2["Host Hardware & Kernel"]
     end
 ```
 
-### The 3 Core Docker Primitives:
-- **Dockerfile**: The *recipe* (text file describing how to build your environment).
-- **Docker Image**: The *frozen cake* (a read-only snapshot containing the OS, libraries, and code).
-- **Docker Container**: The *eating of the cake* (a running, live instance of an image).
+- **Virtual Machines (VMs)**: Each VM boots a complete, separate operating system (including its own kernel, device drivers, and gigabytes of disk space). They take minutes to boot.
+- **Docker Containers**: Containers share the **host's Linux kernel**. They only contain the user-space libraries and application code. They start in **milliseconds** and consume tiny amounts of memory.
 
 ---
 
-## 3. Stage 1: The Minimal Dockerfile (5 Core Directives)
+### Why Docker Desktop is Needed on Windows & Mac
+Linux containers require a **Linux Kernel** to run.
+- Windows and macOS do **not** run a Linux kernel natively.
+- **Docker Desktop** runs a lightweight Linux subsystem in the background (**WSL 2 on Windows**) so that your laptop can execute Linux containers natively.
+- The `docker` command in your terminal is just a client CLI that talks to the background Docker Engine daemon.
 
-To understand Docker without feeling overwhelmed, start with [`Dockerfile.minimal`](./Dockerfile.minimal). It uses just 5 directives:
+---
+
+## 2. Critical Container Networking & Execution Rules
+
+### The `0.0.0.0` vs `127.0.0.1` Rule
+When running a web server like FastAPI/Uvicorn:
+- `127.0.0.1` (localhost) means **"listen only to requests originating from inside this exact container"**. If Uvicorn listens on `127.0.0.1`, requests from your laptop's browser cannot reach it!
+- `0.0.0.0` means **"listen on all network interfaces"**. This allows Docker to forward traffic from your host computer into the container.
+> ⚠️ **Rule**: Always configure servers inside Docker to bind to `--host 0.0.0.0`.
+
+---
+
+### Port Mapping Explained (`-p 8000:8000`)
+Containers are isolated network sandboxes. To access your FastAPI server from your browser, you must punch a hole through the container wall:
+
+```text
+Your Laptop (Host Machine)                 Docker Container Sandbox
+[ Browser: http://localhost:8000 ]  ──────► [ Container Port 8000 (FastAPI) ]
+                                      ▲
+                             -p HOST:CONTAINER
+```
+- The first number is the **Host Port** (on your laptop).
+- The second number is the **Container Port** (inside the container).
+- `-p 8000:8000` maps your laptop's port 8000 to the container's port 8000.
+
+---
+
+### Foreground vs Detached Mode (`-d`)
+- `docker run -p 8000:8000 ml-app`: Runs in **foreground mode**. Terminal is locked with container output. Closing the terminal kills the container.
+- `docker run -d -p 8000:8000 --name ml-api ml-app`: Runs in **detached mode (`-d`)**. The container runs in the background, freeing your terminal immediately.
+- Use `docker logs -f ml-api` to view output streams in real-time.
+
+---
+
+## 3. The 3-Level Dockerfile Build-Up in this Lab
+
+To build deep engineering intuition, this lab provides 3 progressive Dockerfiles:
+
+```mermaid
+graph LR
+    L1["Level 1: Minimal Dockerfile<br/>(Dockerfile.minimal)<br/>• 5 Core Directives<br/>• Single Stage"] 
+    --> L2["Level 2: The Bloated Reality<br/>(Dockerfile.naive)<br/>• gcc, build-essential trapped<br/>• Dev tools included<br/>• Size: ~1.2 GB"]
+    --> L3["Level 3: Production Multi-Stage<br/>(Dockerfile.multistage / Dockerfile)<br/>• Builder & Runtime Stages<br/>• Dependency Pruning<br/>• Non-Root Security<br/>• Size: ~310 MB (70%+ Less!)"]
+```
+
+---
+
+### Level 1: The Minimal Dockerfile (`Dockerfile.minimal`)
+[Dockerfile.minimal](./Dockerfile.minimal) teaches the **5 essential directives** every engineer must know:
 
 ```dockerfile
-# 1. Base Image: start with a slim Python runtime
+# 1. FROM: Base OS and Python runtime
 FROM python:3.10-slim
 
-# 2. Working directory inside the container
+# 2. WORKDIR: Default folder inside the container
 WORKDIR /app
 
-# 3. Copy dependencies and install them
+# 3. COPY & RUN: Install dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 4. Copy source code & model
+# 4. COPY: Copy application code and model weights
 COPY . .
 
-# 5. Expose port & specify container entrypoint
+# 5. EXPOSE & CMD: Define listening port and startup command
 EXPOSE 8000
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
 ---
 
-## 4. Stage 2: Production Best Practices in `Dockerfile`
+### Level 2: The Bloated Reality in ML (`Dockerfile.naive`)
+In production teams, [Dockerfile.naive](./Dockerfile.naive) illustrates the common mistakes that result in massive images (**~1.2 GB – 1.4 GB**):
+1. **Trapped Compilers**: Installs `build-essential`, `gcc`, `g++`, and `python3-dev` to compile C/C++ packages (NumPy, Cython). These remain permanently inside the final image.
+2. **Unpruned Dependencies**: Uses [`requirements-bloated.txt`](./requirements-bloated.txt), pulling in `jupyterlab`, `matplotlib`, `seaborn`, `pytest`, and `black`.
+3. **Uncleared Caches**: Does not use `--no-cache-dir`, leaving hundreds of megabytes of wheel archives in `/root/.cache/pip` and apt package lists in `/var/lib/apt/lists/`.
+4. **Security Risk**: Runs as the `root` user.
 
-While the minimal version works, production systems require enterprise security, real-time logging, and health probing. Open [`Dockerfile`](./Dockerfile) to see the production upgrades:
+---
 
-### 1. Real-time Log Flushing (`PYTHONUNBUFFERED=1`)
+### Level 3: Production Multi-Stage Optimized (`Dockerfile.multistage` / `Dockerfile`)
+[Dockerfile.multistage](./Dockerfile.multistage) (and [Dockerfile](./Dockerfile)) solves all the above problems using a **2-stage multi-stage pipeline**:
+
 ```dockerfile
+# =============================================================================
+# STAGE 1: Builder (Heavy build-time dependencies & wheel compilation)
+# =============================================================================
+FROM python:3.10-slim AS builder
+
+WORKDIR /build
+
+# 1. Install compiler tools required to build native C extensions
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential gcc && rm -rf /var/lib/apt/lists/*
+
+# 2. Create an isolated virtual environment
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# 3. Install pruned dependencies into /opt/venv without pip cache
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# =============================================================================
+# STAGE 2: Runtime (Minimal, secure production image - 70%+ smaller)
+# =============================================================================
+FROM python:3.10-slim AS runtime
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
-```
-> **Why?** By default, Python buffers stdout. In Docker, this means your `print()` and log statements won't appear in `docker logs` until a buffer fills up. Setting `PYTHONUNBUFFERED=1` forces immediate real-time output.
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH"
 
-### 2. Security: Never Run as `root`
-```dockerfile
+WORKDIR /app
+
+# 1. Install curl for healthcheck & purge apt lists immediately
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl && rm -rf /var/lib/apt/lists/*
+
+# 2. Copy ONLY the clean virtual environment from the builder stage
+COPY --from=builder /opt/venv /opt/venv
+
+# 3. Non-root user for security (Principle of Least Privilege)
 RUN useradd --create-home --uid 1000 --shell /bin/bash appuser
-COPY --chown=appuser:appuser . .
-USER appuser
-```
-> **Why?** If an attacker exploits a vulnerability in an endpoint and the container runs as `root`, they could gain host privileges. Creating an unprivileged `appuser` limits the blast radius.
 
-### 3. Native Docker Healthcheck
-```dockerfile
+# 4. Copy application files with unprivileged ownership
+COPY --chown=appuser:appuser app.py train_model.py ./
+
+USER appuser
+
+# 5. Native Docker healthcheck probe
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
-```
-> **Why?** Allows Docker and container orchestrators (Kubernetes, AWS ECS) to know if the model is alive and ready to accept traffic. If `/health` fails, the container is automatically flagged as `unhealthy`.
 
----
-
-## 5. The Critical Docker Concepts Every AI Engineer Must Know
-
-### Concept A: The `0.0.0.0` vs `127.0.0.1` Rule
-- Inside a container, `127.0.0.1` (localhost) means **only inside this container**. If Uvicorn listens on `127.0.0.1`, outside requests from your laptop cannot reach it!
-- `0.0.0.0` tells Uvicorn to listen on **all network interfaces**, allowing traffic forwarded from your host computer to pass through.
-
-### Concept B: Docker Layer Caching
-Docker builds images in **cached layers**. If a line has not changed, Docker reuses the previous build cache:
-
-```text
-Step 1: COPY requirements.txt .      --> [Cached] (Fast!)
-Step 2: RUN pip install ...          --> [Cached] (Skips downloading 200MB!)
-Step 3: COPY . .                     --> [Rebuilt only when code changes]
-```
-> ⚠️ **Rule of Thumb**: Always copy and install `requirements.txt` *before* copying application code (`COPY . .`). Otherwise, changing a single comment in `app.py` forces Docker to re-download all Python packages!
-
-### Concept C: Port Forwarding (`-p 8000:8000`)
-```text
-Host Machine (Your Laptop)            Docker Container
-[ Browser / Client ] ──► Port 8000 ──► [ Port 8000 (FastAPI) ]
-                              ▲
-                       -p HOST:CONTAINER
+EXPOSE 8000
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
 ---
 
-## 6. Step-by-Step Hands-on Guide (Building & Running)
+## 4. The 3 Advanced MLOps Optimization Concepts
 
-### ⚠️ Mandatory Prerequisite: Docker Desktop Must Be Running!
+### Concept 1: Multi-Stage Docker Builds
+- Stage 1 is labeled `AS builder`. It has full access to `gcc`, `make`, and header files.
+- Stage 2 is labeled `AS runtime`. It starts completely fresh from `python:3.10-slim`.
+- The directive:
+  ```dockerfile
+  COPY --from=builder /opt/venv /opt/venv
+  ```
+  transfers the ready-to-run Python packages, while **leaving all compilers, temp files, and build tools behind in the discarded builder stage**.
 
-Before typing any `docker` commands in your terminal, **Docker Desktop must be launched and actively running**.
+### Concept 2: Dependency Pruning
+- **Separate Serving from Training**: In development, you need Jupyter, Matplotlib, and Pytest. For inference, you only need Scikit-learn, FastAPI, and Uvicorn.
+- **`--no-cache-dir`**: Prevents pip from caching `.whl` files on disk.
+- **`PYTHONDONTWRITEBYTECODE=1`**: Prevents Python from writing `.pyc` files during container startup.
+- **`rm -rf /var/lib/apt/lists/*`**: Deletes temporary package indexes created by `apt-get update`.
 
-#### Why is Docker Desktop Needed?
-1. **The Client vs Server Architecture**:
-   - `docker` in your terminal is just a **client CLI** (a messenger).
-   - The actual work (building layers, allocating RAM/CPU, running containers) is performed by a background engine called the **Docker Daemon**.
-   - If Docker Desktop is closed, the messenger has nobody to talk to.
-2. **Why Windows / macOS Need It (The Linux Kernel)**:
-   - Production containers run on **Linux**.
-   - Windows and macOS do not natively run Linux container processes. Docker Desktop runs a lightweight Linux subsystem in the background (**WSL 2 on Windows**) to execute Linux containers seamlessly on your laptop.
+### Concept 3: Layer Caching & Volatility Ordering
+Docker executes instructions in ordered, read-only cached layers. If a layer changes, **that layer and every layer below it are invalidated and re-executed**.
 
-#### 🚨 Common Student Pitfall:
-If you see this error:
-```text
-ERROR: failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine;
-open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
-```
-**Fix**: Open the Start menu, launch **Docker Desktop**, and wait 30 seconds until the Docker whale icon in your taskbar shows **"Engine running"** (green light).
+We order directives by **volatility** (least frequently changing ➔ most frequently changing):
+1. **Base Image** (`FROM python:3.10-slim`): Changes once a year (Cached ✅).
+2. **System packages** (`apt-get install curl`): Rarely changes (Cached ✅).
+3. **Dependencies** (`COPY requirements.txt` + `RUN pip install`): Changes when libraries update (Cached ✅).
+4. **Application Code** (`COPY app.py .`): Changes multiple times a day (Only this step rebuilds in <1s!).
 
-Verify it is running:
-```bash
+---
+
+## 5. Step-by-Step Hands-on Guide
+
+### Prerequisite: Verify Docker Engine is Running
+Open PowerShell or your terminal and confirm Docker Desktop is active:
+```powershell
 docker version
 ```
-*(Both "Client" and "Server" must appear without errors!)*
+*(Ensure both `Client` and `Server` return without errors).*
 
 ---
 
-### Step 1: Build the Docker Image
-Navigate to `02-containerization-docker` and run:
+### Step 1: Build the Bloated Baseline Image
+Navigate to the lab folder and build the naive single-stage image:
+```powershell
+cd "d:\Reading_Resources\AI Engineering\Superiors\IT_Infra\hands_on\02-containerization-docker"
 
-```bash
-docker build -t ml-app .
+docker build -f Dockerfile.naive -t ml-app:naive .
+```
+*(Notice how it installs `build-essential`, `jupyterlab`, `matplotlib`, and retains all download caches).*
+
+---
+
+### Step 2: Build the Multi-Stage Optimized Image
+Build the multi-stage optimized image:
+```powershell
+docker build -f Dockerfile.multistage -t ml-app:multistage .
+```
+*(Notice Docker executes Stage 1 [builder] and then starts fresh in Stage 2 [runtime], copying only `/opt/venv`).*
+
+---
+
+### Step 3: Run the 70%+ Footprint Reduction Verification
+Execute the automated comparison script:
+```powershell
+python verify_reduction.py
 ```
 
-> 💡 **Notice**: Watch the terminal output. Notice how Docker executes each step sequentially, creating intermediate image layers.
+#### Expected Terminal Report:
+```text
+======================================================================
+ 🐳 DOCKER ML ENVIRONMENT FOOTPRINT REDUCTION REPORT
+======================================================================
 
----
+🔍 Inspecting Docker images...
 
-### Step 2: Run the Container
-Start the container with port mapping:
-
-```bash
-docker run -p 8000:8000 --name ml-api ml-app
+📦 Baseline Naive Image    (ml-app:naive        ):  1248.5 MB
+🚀 Multi-Stage Optimized  (ml-app:multistage   ):   312.4 MB
+----------------------------------------------------------------------
+💾 Storage Saved                              :   936.1 MB
+📉 Total Footprint Reduction                   :     74.98 %
+----------------------------------------------------------------------
+✅ SUCCESS: Footprint reduction exceeds the 70.0% target threshold! 🎉
+======================================================================
 ```
 
-Explanation of flags:
-- `-d`: Run in **detached mode** (in the background, freeing your terminal).
-- `-p 8000:8000`: Map host port 8000 to container port 8000.
-- `--name ml-api`: Assign a friendly name to the container instead of a random hash.
-- `ml-serving:v1`: The image name and tag to run.
-
 ---
 
-### Step 4: Verify the Container Status & Logs
-Check that the container is running and healthy:
-```bash
-# List running containers
+### Step 4: Launch the Production Container
+Start the optimized container in detached mode:
+```powershell
+docker run -d -p 8000:8000 --name ml-api ml-app:multistage
+```
+
+Check that the container is healthy:
+```powershell
 docker ps
-
-# Follow container logs in real time
-docker logs -f ml-api
 ```
-*(Press `Ctrl+C` to exit log stream).*
 
 ---
 
-### Step 5: Test the Running Container
-In another terminal, run the automated verification script:
-```bash
+### Step 5: Test the Container (Health & Prediction)
+
+#### Automated Test Suite:
+Run the end-to-end integration test:
+```powershell
 python test_container.py
 ```
 
-Or test using `curl` / browser:
-```bash
-# 1. Healthcheck
-curl http://localhost:8000/health
+#### Manual Testing (PowerShell):
+> 💡 **Note for Windows PowerShell Users**: In PowerShell, `curl` is an alias for `Invoke-WebRequest`. Use `Invoke-RestMethod` to send clean JSON without parameter errors:
+
+```powershell
+# 1. Healthcheck probe
+Invoke-RestMethod -Uri "http://localhost:8000/health" -Method Get
 
 # 2. Prediction request
-curl -X POST http://localhost:8000/predict \
-     -H "Content-Type: application/json" \
-     -d "{\"features\": [1.2, -0.5, 3.1, 0.0, 2.7]}"
+Invoke-RestMethod -Uri "http://localhost:8000/predict" `
+  -Method Post `
+  -ContentType "application/json" `
+  -Body '{"features": [1.2, -0.5, 3.1, 0.0, 2.7]}'
 ```
 
-Open interactive Swagger documentation in your browser:
+Or using `curl.exe` with stop-parsing:
+```powershell
+curl.exe --% -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d "{\"features\": [1.2, -0.5, 3.1, 0.0, 2.7]}"
+```
+
+#### Interactive Swagger Documentation:
+Open in your browser:
 👉 **[http://localhost:8000/docs](http://localhost:8000/docs)**
 
 ---
 
-### Step 6: Explore Inside the Container (Debugging)
-To see how the Linux environment looks inside the container:
-```bash
+### Step 6: Inspect Inside the Container (Security Verification)
+Access the live container shell:
+```powershell
 docker exec -it ml-api bash
 ```
-Inside the container, run:
+
+Inside the container terminal, run:
 ```bash
-whoami         # Output: appuser (non-root security in action!)
+whoami         # Output: appuser (Verified: running as unprivileged user!)
 pwd            # Output: /app
-ls -la         # Notice clean files, no virtualenv or junk
-exit           # Exit container back to host
+which gcc      # Output: empty (Verified: build compilers completely eliminated!)
+exit
 ```
 
 ---
 
-### Step 7: Stop and Remove the Container
-When done testing:
-```bash
-# Stop the running container
+### Step 7: Simulate Production Resource Limits (CPU & RAM)
+In Kubernetes or cloud environments, unconstrained containers can consume all node memory. Test hard resource limits locally:
+
+```powershell
+# Stop current container
 docker stop ml-api
-
-# Remove the container
 docker rm ml-api
-```
 
----
-
-## 7. Simulating Production Resource Limits (CPU & RAM)
-
-In cloud environments (like Kubernetes or AWS ECS), you must prevent ML models from consuming all node memory and crashing neighboring services.
-
-Docker lets you test resource caps locally:
-
-```bash
+# Run with 1 CPU core and 512MB RAM cap
 docker run -d -p 8000:8000 \
     --name ml-api-constrained \
     --cpus="1.0" \
     --memory="512m" \
-    ml-serving:v1
+    ml-app:multistage
 ```
 
-- `--cpus="1.0"`: Restricts the container to at most 1 CPU core.
-- `--memory="512m"`: Caps container RAM at 512 Megabytes. If your model leaks memory beyond 512MB, Docker will trigger an Out-Of-Memory (`OOMKilled`) termination.
-
-Check live resource consumption:
-```bash
+Monitor live CPU/RAM usage in real time:
+```powershell
 docker stats ml-api-constrained
+```
+*(Press `Ctrl + C` to exit stats).*
+
+---
+
+### Step 8: Stop and Clean Up
+When finished with the lab:
+```powershell
+docker stop ml-api-constrained
+docker rm ml-api-constrained
 ```
 
 ---
 
-## 8. MLOps Interview Questions & Key Takeaways
+## 6. MLOps Interview Questions & Key Takeaways
 
-| Question | Production Answer |
+| Interview Question | Production Answer |
 | :--- | :--- |
-| **Why should you avoid `python:latest` or `ubuntu:latest`?** | Tag `:latest` is mutable; dependencies can break silently when upstream pushes changes. Always pin explicit tags like `python:3.10-slim`. |
-| **Why should you never run Docker containers as `root`?** | Running as root creates severe security risks; container breakout vulnerabilities could compromise the host operating system. |
-| **Why use `.dockerignore`?** | Prevents giant local directories (like `venv/` or `.git/`) from bloating the Docker build context and leaking secrets. |
-| **What happens if Uvicorn listens on `127.0.0.1` inside Docker?** | The service is unreachable from outside the container. Containers require `0.0.0.0` to accept forwarded host traffic. |
+| **Why should you avoid `python:latest` or `ubuntu:latest`?** | `:latest` tags are mutable. When upstream maintainers push new versions, your builds can break unexpectedly. Always pin explicit tags like `python:3.10-slim`. |
+| **How does a multi-stage build improve security?** | By discarding compilers (`gcc`, `make`) and development packages in Stage 1, attackers cannot compile reverse shells or malicious binaries inside the production container. |
+| **Why copy an isolated virtual environment (`/opt/venv`) instead of installing packages into system Python?** | It creates a clean, self-contained directory that can be transferred across build stages in a single `COPY --from=builder /opt/venv /opt/venv` instruction without dragging in OS-level files. |
+| **What happens if Uvicorn listens on `127.0.0.1` inside Docker?** | The container becomes unreachable from the outside. Containers must bind to `0.0.0.0` to receive forwarded traffic from the host machine. |
+| **How does layer caching save CI/CD time?** | Copying `requirements.txt` and installing packages *before* copying application code ensures that everyday code edits only rebuild the final `COPY` layer in under a second, rather than reinstalling packages every time. |

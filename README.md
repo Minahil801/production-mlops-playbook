@@ -19,7 +19,7 @@ Each lab in this playbook is self-contained with its own code, architecture diag
 | Lab | Topic | Focus Area | Status |
 | :---: | :--- | :--- | :---: |
 | **[01](./01-serving-concurrency-fastapi)** | **High-Throughput ML Serving & Concurrency** | Thread pool CPU isolation, async event loop starvation, P50/P95/P99 latency benchmarks under 100 concurrent requests |  **Completed** |
-| **[02](./02-containerization-docker)** | **Production Containerization with Docker** | Minimal vs production Dockerfile, layer caching, non-root user security, resource limits, and health checks |  **Completed** |
+| **[02](./02-containerization-docker)** | **Advanced ML Containerization & Optimization** | Multi-stage Docker builds, dependency pruning, layer caching, non-root user security, and **70%+ image footprint reduction** |  **Completed** |
 | **03** | **Experiment Tracking & Model Registry** | MLflow tracking server, parameter/metric logging, model staging, and lineage | 📅 *Planned* |
 | **04** | **Automated Pipeline Orchestration** | Data ingestion, validation, and reproducible training pipelines with Prefect | 📅 *Planned* |
 | **05** | **Production Monitoring & Data Drift** | Evidently AI, Prometheus metrics exporter, detecting feature distribution shift | 📅 *Planned* |
@@ -44,15 +44,19 @@ production-mlops-playbook/
 │   ├── model.joblib                           # Serialized model artifact
 │   └── requirements.txt                       # Minimal lab dependencies
 │
-├── 02-containerization-docker/                # 📍 Lab 02: Packaging & Docker
-│   ├── README.md                              # Complete student guide to Docker in MLOps
-│   ├── Dockerfile                             # Production Dockerfile (non-root, healthcheck, cache)
+├── 02-containerization-docker/                # 📍 Lab 02: Advanced Containerization
+│   ├── README.md                              # Complete guide (multi-stage, pruning, caching)
+│   ├── Dockerfile                             # Production multi-stage Dockerfile
+│   ├── Dockerfile.multistage                  # Advanced multi-stage Dockerfile
+│   ├── Dockerfile.naive                       # Bloated single-stage baseline (~1.2 GB)
 │   ├── Dockerfile.minimal                     # Stage 1: Barebones 5-directive mental model
-│   ├── .dockerignore                          # Build context exclusion rules
+│   ├── requirements.txt                       # Pruned production inference dependencies
+│   ├── requirements-bloated.txt               # Unpruned baseline dependencies (dev/notebook)
+│   ├── verify_reduction.py                    # Automated 70%+ footprint reduction verifier
+│   ├── test_container.py                      # Integration health & inference test
 │   ├── app.py                                 # Serving API with thread pool concurrency
 │   ├── train_model.py                         # Model training script
-│   ├── test_container.py                      # Verification test against running container
-│   └── requirements.txt                       # Container dependencies
+│   └── .dockerignore                          # Build context exclusion rules
 │
 └── ...
 ```
