@@ -17,3 +17,7 @@ __pycache__/
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# Coverage report
+.coverage
+htmlcov/
