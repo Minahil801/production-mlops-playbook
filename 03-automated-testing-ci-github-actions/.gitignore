@@ -1,0 +1,19 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python cache & compiled bytecode
+__pycache__/
+*.py[cod]
+
+# Testing & Linting cache
+.pytest_cache/
+.ruff_cache/
+
+# Local model artifacts (can be generated on the fly)
+*.joblib
+
+# OS metadata
+.DS_Store
+Thumbs.db

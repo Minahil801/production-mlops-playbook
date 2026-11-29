@@ -20,10 +20,10 @@ Each lab in this playbook is self-contained with its own code, architecture diag
 | :---: | :--- | :--- | :---: |
 | **[01](./01-serving-concurrency-fastapi)** | **High-Throughput ML Serving & Concurrency** | Thread pool CPU isolation, async event loop starvation, P50/P95/P99 latency benchmarks under 100 concurrent requests |  **Completed** |
 | **[02](./02-containerization-docker)** | **Advanced ML Containerization & Optimization** | Multi-stage Docker builds, dependency pruning, layer caching, non-root user security, and **70%+ image footprint reduction** |  **Completed** |
-| **03** | **Experiment Tracking & Model Registry** | MLflow tracking server, parameter/metric logging, model staging, and lineage | 📅 *Planned* |
-| **04** | **Automated Pipeline Orchestration** | Data ingestion, validation, and reproducible training pipelines with Prefect | 📅 *Planned* |
-| **05** | **Production Monitoring & Data Drift** | Evidently AI, Prometheus metrics exporter, detecting feature distribution shift | 📅 *Planned* |
-| **06** | **CI/CD for Machine Learning** | GitHub Actions automated model evaluation, smoke testing, and regression gates | 📅 *Planned* |
+| **[03](./03-automated-testing-ci-github-actions)** | **Automated Testing, Linting Harnesses & CI Gates** | GitHub Actions, in-memory Pytest on ML endpoints, Ruff linting harness, and branch protection merge gates |  **Completed** |
+| **04** | **Experiment Tracking & Model Registry** | MLflow tracking server, parameter/metric logging, model staging, and lineage | 📅 *Planned* |
+| **05** | **Automated Pipeline Orchestration** | Data ingestion, validation, and reproducible training pipelines with Prefect | 📅 *Planned* |
+| **06** | **Production Monitoring & Data Drift** | Evidently AI, Prometheus metrics exporter, detecting feature distribution shift | 📅 *Planned* |
 | **07** | **Kubernetes Deployment & Autoscaling** | K8s Deployments, Services, and Horizontal Pod Autoscaling (HPA) under load | 📅 *Planned* |
 
 ---
@@ -57,6 +57,18 @@ production-mlops-playbook/
 │   ├── app.py                                 # Serving API with thread pool concurrency
 │   ├── train_model.py                         # Model training script
 │   └── .dockerignore                          # Build context exclusion rules
+│
+├── 03-automated-testing-ci-github-actions/    # 📍 Lab 03: Automated Testing & CI Gates
+│   ├── README.md                              # Complete lab guide & break-and-fix challenge
+│   ├── CORE_CONCEPTS.md                       # Beginner-friendly guide: Linting, Unit Testing & CI
+│   ├── app.py                                 # Production FastAPI serving microservice
+│   ├── train_model.py                         # Scikit-Learn training script (StandardScaler + RF)
+│   ├── test_app.py                            # Pytest suite with FastAPI TestClient
+│   ├── requirements.txt                       # Minimal pinned dependencies (pytest, ruff, etc.)
+│   ├── .gitignore                             # Lab ignore rules
+│   └── .github/
+│       └── workflows/
+│           └── ci.yml                         # Standalone lab CI workflow
 │
 └── ...
 ```
